@@ -8,8 +8,12 @@ client = TestClient(app)
 def test_planner_round_trip():
     db.init_db()
     db.seed_db()
-    users = client.get("/api/users").json()
-    root = f"/api/{users[0]['id']}"
+    root = "/api/guest"
+    assert client.get("/api/users").status_code == 404
+    assert client.get("/api/1/state").status_code == 404
+    assert client.get(root + "/state").status_code == 401
+    headers = {"X-FlowState": "guest"}
+    assert client.post("/api/session", headers=headers).is_success
     response = client.post(root + "/assignments", json={
         "title": "Practice problems", "deadline": "2030-01-05T15:00",
         "estimated_hours": 2, "priority": 3,
@@ -17,6 +21,12 @@ def test_planner_round_trip():
     assert response.is_success, response.text
     assignments = client.get(root + "/state").json()["assignments"]
     item = next(a for a in assignments if a["title"] == "Practice problems")
+    other = TestClient(app)
+    assert other.post("/api/session", headers=headers).is_success
+    assert other.get(root + "/state").json()["assignments"] == []
+    other.delete(root + f"/assignments/{item['id']}")
+    assert client.post("/api/session", headers=headers).is_success
+    assert client.get(root + "/state").json()["assignments"] == assignments
     assert client.post(root + f"/assignments/{item['id']}/complete").is_success
     assert client.get(root + "/profile").is_success
     generated = client.post(root + "/schedule")

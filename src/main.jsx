@@ -7,7 +7,7 @@ import './style.css'
 const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 const pages = {'/':'Dashboard','/assignments':'Assignments','/preferences':'Preferences','/timetable':'Timetable','/analytics':'Analytics'}
 async function api(path, method='GET', body) {
-  const response = await fetch('/api/'+path, {method, headers:body ? {'Content-Type':'application/json'} : {}, body:body && JSON.stringify(body)})
+  const response = await fetch('/api/'+path, {method, headers:{'X-FlowState':'guest',...(body && {'Content-Type':'application/json'})}, body:body && JSON.stringify(body)})
   if (!response.ok) {
     const data = await response.json().catch(()=>({}))
     throw new Error(typeof data.detail==='string' ? data.detail : data.detail?.[0]?.msg || 'Unable to complete this request.')
@@ -36,24 +36,24 @@ function Items({rows,resource,save}) {
     <div className="actions">{row.title && !row.completed && <button onClick={()=>save(resource+'/'+row.id+'/complete','POST')}>Complete</button>}
     <button className="quiet" aria-label={'Delete '+(row.subject_name||row.club_name||row.title)} onClick={()=>save(resource+'/'+row.id,'DELETE')}>Delete</button></div></li>)}</ul>
 }
-function Planner({uid,path,busy,setBusy}) {
+function Planner({path,busy,setBusy}) {
   const [data,setData]=useState(null), [error,setError]=useState(''), [profile,setProfile]=useState(''), [generated,setGenerated]=useState(null), [revision,refresh]=useState(0)
   useEffect(()=>{
     let active=true
-    api(uid+'/state').then(d=>{if(active)setData(d)}).catch(e=>{if(active)setError(e.message)})
+    api('guest/state').then(d=>{if(active)setData(d)}).catch(e=>{if(active)setError(e.message)})
     return ()=>{active=false}
-  },[uid,revision])
+  },[revision])
   useEffect(()=>{
     if(path!=='/preferences')return
     let active=true
-    api(uid+'/profile').then(p=>{if(active)setProfile(p)}).catch(e=>{if(active)setError(e.message)})
+    api('guest/profile').then(p=>{if(active)setProfile(p)}).catch(e=>{if(active)setError(e.message)})
     return ()=>{active=false}
-  },[uid,path,revision])
+  },[path,revision])
   async function save(route,method,body) {
     if(busy)return false
     setBusy(true);setError('')
     try {
-      const result=await api(uid+'/'+route,method,body)
+      const result=await api('guest/'+route,method,body)
       if(route==='schedule')setGenerated(result)
       refresh(n=>n+1)
       return true
@@ -77,15 +77,30 @@ function Planner({uid,path,busy,setBusy}) {
     {path==='/analytics' && (schedule ? <Charts schedule={schedule} data={data}/> : <article>Generate a timetable to see your analytics.</article>)}
     </fieldset>}</>
 }
-function App(){
-  const [users,setUsers]=useState([]),[uid,setUid]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[attempt,retry]=useState(0)
-  const path=useLocation().pathname
-  useEffect(()=>{let active=true
-    api('users').then(list=>{if(active){setUsers(list);setUid(list[0]?.id||'');setError(list.length?'':'No student profiles found.')}}).catch(e=>{if(active)setError(e.message)})
-    return ()=>{active=false}
-  },[attempt])
-  return <><header><b>FlowState</b><label>Student profile <select disabled={busy||!users.length} value={uid} onChange={e=>setUid(e.target.value)}>{users.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label></header>
-    <nav>{Object.entries(pages).map(([url,name])=><NavLink end to={url} key={url}>{name}</NavLink>)}</nav>
-    <main><h1>{pages[path]||'Page not found'}</h1>{error ? <p role="alert">{error} <button onClick={()=>{setError('');retry(n=>n+1)}}>Retry</button></p> : uid ? <Planner key={uid} uid={uid} path={path} busy={busy} setBusy={setBusy}/> : <p role="status">Loading student profiles…</p>}</main></>
+function App() {
+  const [ready, setReady] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [attempt, retry] = useState(0)
+  const path = useLocation().pathname
+
+  useEffect(() => {
+    api('session', 'POST').then(() => setReady(true)).catch(e => setError(e.message))
+  }, [attempt])
+
+  return <>
+    <header><b>FlowState</b><span>Guest mode</span></header>
+    <nav>{Object.entries(pages).map(([url,name]) =>
+      <NavLink end to={url} key={url}>{name}</NavLink>)}</nav>
+    <main>
+      <h1>{pages[path] || 'Page not found'}</h1>
+      {error && <p role="alert">{error} <button onClick={() => {
+        setError('')
+        retry(n => n + 1)
+      }}>Retry</button></p>}
+      {!ready && !error && <p role="status">Opening your guest planner…</p>}
+      {ready && <Planner path={path} busy={busy} setBusy={setBusy}/>}
+    </main>
+  </>
 }
 createRoot(document.querySelector('#root')).render(<BrowserRouter><App/></BrowserRouter>)

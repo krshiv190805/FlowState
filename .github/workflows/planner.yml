@@ -34,5 +34,5 @@ jobs:
         run: |
           python -m uvicorn api.index:app --no-access-log &
           npx vite preview --host 127.0.0.1 --port 4173 &
-          for i in {1..30}; do curl -fsS localhost:4173/api/users >/dev/null && break; sleep 1; done
+          for i in {1..30}; do curl -fsS localhost:4173/ >/dev/null && break; sleep 1; done
           node tests/browser.mjs
