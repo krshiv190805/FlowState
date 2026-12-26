@@ -1,4 +1,6 @@
 import os
+from contextvars import ContextVar
+from functools import wraps
 import pymysql
 from dotenv import load_dotenv
 
@@ -17,8 +19,25 @@ def get_conn():
         database=DB_NAME, connect_timeout=10,
     )
 
+_request_connection = ContextVar("request_connection", default=None)
+
+
+def with_connection(handler):
+    """Share one MySQL session across queries in a synchronous API request."""
+    @wraps(handler)
+    def run(*args, **kwargs):
+        with get_conn() as connection:
+            token = _request_connection.set(connection)
+            try:
+                return handler(*args, **kwargs)
+            finally:
+                _request_connection.reset(token)
+    return run
+
+
 def execute_query(query, params=None, commit=False):
-    conn = get_conn()
+    shared = _request_connection.get()
+    conn = shared or get_conn()
     cursor = conn.cursor(pymysql.cursors.DictCursor)
     try:
         cursor.execute(query, params or ())
@@ -31,7 +50,8 @@ def execute_query(query, params=None, commit=False):
         raise err
     finally:
         cursor.close()
-        conn.close()
+        if shared is None:
+            conn.close()
 
 def init_db():
     """Run schema.sql to create tables if they don't exist. Safe to run multiple times."""

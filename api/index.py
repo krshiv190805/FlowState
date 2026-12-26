@@ -66,6 +66,7 @@ def users():
 
 
 @app.get("/api/{uid}/state")
+@db.with_connection
 def state(uid: int):
     result = {}
     for table in ("subjects", "classes", "clubs", "assignments", "preferences"):
@@ -133,6 +134,7 @@ def remove(uid: int, resource: Resource, item: int):
 
 
 @app.post("/api/{uid}/schedule")
+@db.with_connection
 def schedule(uid: int):
     result, message = scheduler.generate_schedule(uid)
     if not result:
