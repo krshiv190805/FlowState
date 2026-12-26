@@ -4,7 +4,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
-from mysql.connector import Error
+from pymysql import MySQLError as Error
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 from typing_extensions import Annotated
 
