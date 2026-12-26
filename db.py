@@ -12,20 +12,10 @@ DB_NAME     = os.getenv("DB_NAME",     "timetable_optimizer")
 DB_PORT     = int(os.getenv("DB_PORT", "3306"))
 
 def get_conn():
-    try:
-        connection = mysql.connector.connect(
-            host=DB_HOST,
-            user=DB_USER,
-            password=DB_PASSWORD,
-            port=DB_PORT,
-            database=DB_NAME,
-            connection_timeout=10,
-            connect_timeout=10
-        )
-        return connection
-    except mysql.connector.Error as err:
-        print(f"Failed to connect to database: {err}")
-        raise err
+    return mysql.connector.connect(
+        host=DB_HOST, user=DB_USER, password=DB_PASSWORD, port=DB_PORT,
+        database=DB_NAME, connection_timeout=10,
+    )
 
 def execute_query(query, params=None, commit=False):
     conn = get_conn()
@@ -38,7 +28,6 @@ def execute_query(query, params=None, commit=False):
         return result
     except mysql.connector.Error as err:
         conn.rollback()
-        print(f"Query error: {err}")
         raise err
     finally:
         cursor.close()
@@ -110,3 +99,4 @@ def seed_db():
     finally:
         cursor.close()
         conn.close()
+

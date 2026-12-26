@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.ensemble import RandomForestRegressor
 import db
@@ -22,7 +21,6 @@ def get_learning_profile(user_id):
     if not records or len(records) < 3:
         return "Night Learner"
 
-    df_prefs = pd.DataFrame(records)
     feature_matrix = np.array([get_profile_features(r) for r in records])
     
     cluster_model = KMeans(n_clusters=3, random_state=42, n_init='auto')
@@ -37,9 +35,9 @@ def get_learning_profile(user_id):
         sorted_clusters[2]: "Night Learner"
     }
     
-    matching_idx = df_prefs[df_prefs['user_id'] == user_id].index
-    if len(matching_idx) > 0:
-        return cluster_mapping[labels[matching_idx[0]]]
+    for index, record in enumerate(records):
+        if record['user_id'] == user_id:
+            return cluster_mapping[labels[index]]
     return "Night Learner"
 
 def predict_productivity(sleep, study, gym, assignments, classes, breaks):
@@ -81,3 +79,4 @@ def predict_productivity(sleep, study, gym, assignments, classes, breaks):
         suggestions.append("Schedule short gym blocks to boost energy levels.")
         
     return int(score_pred), suggestions
+

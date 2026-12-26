@@ -1,0 +1,1 @@
+{"name":"flowstate-planner","private":true,"type":"module","scripts":{"build":"vite build","dev":"vite","lint":"eslint src"},"dependencies":{"react":"^19.0.0","react-dom":"^19.0.0","react-router-dom":"^7.0.0","plotly.js-dist-min":"^3.0.0"},"devDependencies":{"vite":"^7.0.0","eslint":"^9.0.0","eslint-plugin-react":"^7.37.0","globals":"^16.0.0"}}
