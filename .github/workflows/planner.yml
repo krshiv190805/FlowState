@@ -1,0 +1,38 @@
+name: Planner checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: timetable_optimizer
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_NAME: timetable_optimizer
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r requirements.txt pytest httpx uvicorn
+      - run: python -m pytest -q tests/test_planner.py
+      - run: npm install && npm run lint && npm run build
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Exercise the browser against MySQL
+        run: |
+          python -m uvicorn api.index:app --no-access-log &
+          npx vite preview --host 127.0.0.1 --port 4173 &
+          for i in {1..30}; do curl -fsS localhost:4173/api/users >/dev/null && break; sleep 1; done
+          node tests/browser.mjs
