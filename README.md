@@ -39,7 +39,7 @@ Monitor your progress through detailed Plotly charts showing time distribution, 
 
 ## Running FlowState
 
-The Vercel app uses React, JavaScript, Vite, Plotly.js, FastAPI and Railway MySQL. Python runs the existing scheduler and scikit-learn models. The screenshots above show the original Streamlit interface.
+The Vercel app uses React, JavaScript, Vite, Plotly.js, FastAPI and Railway MySQL. Python runs the existing scheduler and NumPy clustering and exported scikit-learn prediction trees. The screenshots above show the original Streamlit interface.
 
 Use Python 3.12 and Node.js 22. Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in a local `.env` or the Vercel project environment. For Vercel, use Railway’s public database endpoint. The frontend accesses MySQL through the API.
 
