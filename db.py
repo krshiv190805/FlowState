@@ -1,5 +1,5 @@
 import os
-import mysql.connector
+import pymysql
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -12,33 +12,22 @@ DB_NAME     = os.getenv("DB_NAME",     "timetable_optimizer")
 DB_PORT     = int(os.getenv("DB_PORT", "3306"))
 
 def get_conn():
-    try:
-        connection = mysql.connector.connect(
-            host=DB_HOST,
-            user=DB_USER,
-            password=DB_PASSWORD,
-            port=DB_PORT,
-            database=DB_NAME,
-            connection_timeout=10,
-            connect_timeout=10
-        )
-        return connection
-    except mysql.connector.Error as err:
-        print(f"Failed to connect to database: {err}")
-        raise err
+    return pymysql.connect(
+        host=DB_HOST, user=DB_USER, password=DB_PASSWORD, port=DB_PORT,
+        database=DB_NAME, connect_timeout=10,
+    )
 
 def execute_query(query, params=None, commit=False):
     conn = get_conn()
-    cursor = conn.cursor(dictionary=True)
+    cursor = conn.cursor(pymysql.cursors.DictCursor)
     try:
         cursor.execute(query, params or ())
         result = cursor.lastrowid if commit else cursor.fetchall()
         if commit:
             conn.commit()
         return result
-    except mysql.connector.Error as err:
+    except pymysql.MySQLError as err:
         conn.rollback()
-        print(f"Query error: {err}")
         raise err
     finally:
         cursor.close()
@@ -102,11 +91,10 @@ def seed_db():
                 )
 
         conn.commit()
-        print("Database seeded successfully.")
     except Exception as e:
         conn.rollback()
-        print(f"Seed error: {e}")
         raise e
     finally:
         cursor.close()
         conn.close()
+
